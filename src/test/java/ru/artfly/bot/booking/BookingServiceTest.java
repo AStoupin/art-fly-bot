@@ -17,7 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import ru.artfly.bot.config.ArtFlyProperties;
+import ru.artfly.bot.storage.CsvStorage;
+import ru.artfly.bot.storage.LocalCsvStorage;
 
 class BookingServiceTest {
 
@@ -27,22 +28,22 @@ class BookingServiceTest {
     @TempDir
     Path dataDir;
 
-    private ArtFlyProperties properties;
+    private CsvStorage storage;
     private BookingService service;
 
     @BeforeEach
     void setUp() throws IOException {
-        properties = new ArtFlyProperties(dataDir, ZONE, "");
-        Files.writeString(properties.mastersFile(), "Анна\nМария\n", StandardCharsets.UTF_8);
+        storage = new LocalCsvStorage(dataDir);
+        Files.writeString(dataDir.resolve(CsvStorage.MASTERS), "Анна\nМария\n", StandardCharsets.UTF_8);
         Clock clock = Clock.fixed(Instant.parse("2026-10-02T09:00:00Z"), ZONE);
-        service = new BookingService(new MasterRepository(properties), new BookingRepository(properties), clock);
+        service = new BookingService(new MasterRepository(storage), new BookingRepository(storage), clock);
     }
 
     @Test
     void writesBookingToCsv() throws IOException {
         service.book("Иван", SLOT, "анна");
 
-        assertThat(Files.readAllLines(properties.recordsFile(), StandardCharsets.UTF_8))
+        assertThat(Files.readAllLines(dataDir.resolve(CsvStorage.RECORDS), StandardCharsets.UTF_8))
                 .containsExactly("Иван,2026-10-05 14:00,Анна");
     }
 
@@ -61,7 +62,7 @@ class BookingServiceTest {
         service.book("Иван", SLOT, "Анна");
         service.book("Пётр", SLOT, "Мария");
 
-        assertThat(new BookingRepository(properties).findAll()).hasSize(2);
+        assertThat(new BookingRepository(storage).findAll()).hasSize(2);
     }
 
     @Test
@@ -82,7 +83,7 @@ class BookingServiceTest {
     void quotesNamesWithCommas() {
         service.book("Иванов, Иван", SLOT, "Анна");
 
-        assertThat(new BookingRepository(properties).findAll())
+        assertThat(new BookingRepository(storage).findAll())
                 .containsExactly(new Booking("Иванов, Иван", SLOT, "Анна"));
     }
 }
