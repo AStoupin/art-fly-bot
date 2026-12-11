@@ -1,9 +1,9 @@
 # ART FLY — Пчелка
 
 Telegram-бот студии ART FLY: менеджер Пчелка записывает клиентов на стрижку.
-Диалог ведёт Claude (Spring AI), мастера и записи хранятся в CSV-файлах в папке Google Drive.
+Диалог ведёт GPT-5.4 mini (OpenAI через Spring AI), мастера и записи хранятся в CSV-файлах в папке Google Drive.
 
-Стек: Java 21, Spring Boot 4.1, Spring AI 2.0 (Anthropic), TelegramBots 10.
+Стек: Java 21, Spring Boot 4.1, Spring AI 2.0 (OpenAI), TelegramBots 10.
 
 ## Как работает
 
@@ -49,10 +49,10 @@ Telegram-бот студии ART FLY: менеджер Пчелка записы
 
 ## Запуск
 
-Нужны ключ Claude API и токен бота от [@BotFather](https://t.me/BotFather):
+Для запуска нужны ключ OpenAI API и токен бота от [@BotFather](https://t.me/BotFather).
 
 ```bash
-export ANTHROPIC_API_KEY=...
+export OPENAI_API_KEY=...
 export TELEGRAM_BOT_TOKEN=...
 ./mvnw spring-boot:run
 ```
