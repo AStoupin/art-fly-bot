@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 User=artfly
 Group=artfly
-# Рабочий каталог: отсюда читаются application-local.properties и data/
+# Рабочий каталог: отсюда читаются application-local.properties, credentials.json, tokens/ и data/
 WorkingDirectory=/opt/art-fly-bot
 ExecStart=/usr/bin/java -Xms128m -Xmx384m -jar /opt/art-fly-bot/art-fly-bot.jar
 SuccessExitStatus=143
@@ -18,7 +18,8 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/art-fly-bot/data
+# tokens/: библиотека Google сохраняет туда обновлённый OAuth-токен
+ReadWritePaths=/opt/art-fly-bot/data /opt/art-fly-bot/tokens
 
 [Install]
 WantedBy=multi-user.target
