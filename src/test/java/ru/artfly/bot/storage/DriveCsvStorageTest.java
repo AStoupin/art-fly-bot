@@ -21,6 +21,9 @@ import com.google.api.services.drive.Drive;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import ru.artfly.bot.booking.Client;
+import ru.artfly.bot.booking.ClientRepository;
+
 class DriveCsvStorageTest {
 
     private static final String FOLDER = "folder123";
@@ -95,6 +98,33 @@ class DriveCsvStorageTest {
 
         assertThat(requests).anyMatch(r -> r.startsWith("POST ") && r.contains("/upload/drive/v3/files?"));
         assertThat(uploads).containsExactly("Иван,2026-10-05 14:00,Анна\n");
+    }
+
+    @Test
+    void savesClientToExistingEmptyDriveFileAndReadsItBack() {
+        var storage = storage((method, url) -> {
+            if (url.contains("alt=media")) {
+                return text(uploads.isEmpty() ? "" : uploads.getLast());
+            }
+            if (url.contains("upload_id=")) {
+                return json("{\"id\": \"c1\"}");
+            }
+            if (url.contains("uploadType=resumable")) {
+                return new MockLowLevelHttpResponse().addHeader("Location", "https://www.googleapis.com/upload/drive/v3/files/c1?upload_id=xyz");
+            }
+            return json("{\"files\": [{\"id\": \"c1\", \"name\": \"clients.csv\"}]}");
+        });
+        var clients = new ClientRepository(storage);
+
+        assertThat(clients.findByConversationId("telegram-123")).isEmpty();
+        clients.saveIfAbsent("telegram-123", "Иван", "+79001234567");
+        assertThat(new ClientRepository(storage).findByConversationId("telegram-123"))
+                .contains(new Client("telegram-123", "Иван", "+79001234567"));
+        clients.saveIfAbsent("telegram-123", "Иван", "+79001234567");
+
+        assertThat(requests.getFirst()).contains("name = 'clients.csv' and 'folder123' in parents");
+        assertThat(requests).anyMatch(r -> r.startsWith("PATCH ") && r.contains("/upload/drive/v3/files/c1?"));
+        assertThat(uploads).containsExactly("telegram-123,Иван,+79001234567\n");
     }
 
     @Test

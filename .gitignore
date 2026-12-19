@@ -34,6 +34,8 @@ build/
 
 ### ART FLY ###
 data/records.csv
+data/clients.csv
+data/.*.csv-*.tmp
 application-local.properties
 github_deploy_key
 github_deploy_key.pub
