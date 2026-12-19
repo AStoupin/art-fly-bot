@@ -27,7 +27,7 @@ import org.springframework.context.annotation.Configuration;
 import ru.artfly.bot.config.ArtFlyProperties;
 
 /**
- * Где хранятся masters.csv и records.csv: artfly.storage=drive (по умолчанию) — в папке Google Drive,
+ * Где хранятся masters.csv, records.csv и clients.csv: artfly.storage=drive (по умолчанию) — в папке Google Drive,
  * artfly.storage=local — в локальном каталоге artfly.data-dir.
  */
 @Configuration
@@ -50,7 +50,7 @@ public class StorageConfig {
     CsvStorage driveCsvStorage(ArtFlyProperties properties, DriveProperties drive)
             throws GeneralSecurityException, IOException {
         if (drive.folderId() == null || drive.folderId().isBlank()) {
-            throw new IllegalStateException("Не задан artfly.drive.folder-id — id папки Google Drive для masters.csv и records.csv");
+            throw new IllegalStateException("Не задан artfly.drive.folder-id — id папки Google Drive для masters.csv, records.csv и clients.csv");
         }
         NetHttpTransport transport = GoogleNetHttpTransport.newTrustedTransport();
         Drive client = new Drive.Builder(transport, JSON_FACTORY, authorize(transport, drive))
@@ -59,7 +59,8 @@ public class StorageConfig {
         var storage = new DriveCsvStorage(client, drive.folderId());
         storage.importIfAbsent(CsvStorage.MASTERS, properties.dataDir().resolve(CsvStorage.MASTERS));
         storage.importIfAbsent(CsvStorage.RECORDS, properties.dataDir().resolve(CsvStorage.RECORDS));
-        log.info("masters.csv и records.csv хранятся в папке Google Drive {}", drive.folderId());
+        storage.importIfAbsent(CsvStorage.CLIENTS, properties.dataDir().resolve(CsvStorage.CLIENTS));
+        log.info("masters.csv, records.csv и clients.csv хранятся в папке Google Drive {}", drive.folderId());
         return storage;
     }
 

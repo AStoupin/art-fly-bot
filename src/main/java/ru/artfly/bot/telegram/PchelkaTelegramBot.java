@@ -15,7 +15,7 @@ import org.telegram.telegrambots.meta.generics.TelegramClient;
 
 import ru.artfly.bot.assistant.PchelkaAssistant;
 
-/** Принимает сообщения из Telegram и передаёт их Пчелке. Каждый чат — отдельный диалог. */
+/** Принимает сообщения из Telegram и передаёт их Пчелке. У каждого клиента отдельный диалог. */
 public class PchelkaTelegramBot implements LongPollingSingleThreadUpdateConsumer, AutoCloseable {
 
     private static final Logger log = LoggerFactory.getLogger(PchelkaTelegramBot.class);
@@ -40,12 +40,18 @@ public class PchelkaTelegramBot implements LongPollingSingleThreadUpdateConsumer
             return;
         }
         long chatId = update.getMessage().getChatId();
+        var sender = update.getMessage().getFrom();
+        if (sender == null || update.getMessage().getSenderChat() != null) {
+            return;
+        }
+        String conversationId = chatId == sender.getId()
+                ? "telegram-" + chatId
+                : "telegram-" + chatId + "-" + sender.getId();
         String text = update.getMessage().getText().trim();
-        executor.submit(() -> handle(chatId, text));
+        executor.submit(() -> handle(chatId, conversationId, text));
     }
 
-    private void handle(long chatId, String text) {
-        String conversationId = "telegram-" + chatId;
+    private void handle(long chatId, String conversationId, String text) {
         try {
             String userMessage = text;
             if (text.startsWith("/start")) {

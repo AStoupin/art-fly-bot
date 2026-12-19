@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,8 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
+
+import ru.artfly.bot.booking.ClientRepository;
 
 /** Пчелка — менеджер ART FLY по записи на стрижки. Хранит историю диалога отдельно для каждого клиента. */
 @Service
@@ -30,8 +33,10 @@ public class PchelkaAssistant {
     private final ChatMemory chatMemory;
     private final Resource systemPrompt;
     private final Clock clock;
+    private final ClientRepository clients;
 
     public PchelkaAssistant(ChatClient.Builder builder, ChatMemory chatMemory, BookingTools tools, Clock clock,
+            ClientRepository clients,
             @Value("classpath:prompts/pchelka-system.st") Resource systemPrompt) {
         this.chatClient = builder
                 .defaultTools(tools)
@@ -40,6 +45,7 @@ public class PchelkaAssistant {
         this.chatMemory = chatMemory;
         this.systemPrompt = systemPrompt;
         this.clock = clock;
+        this.clients = clients;
     }
 
     public String reply(String conversationId, String userMessage) {
@@ -54,11 +60,16 @@ public class PchelkaAssistant {
 
     private String ask(String conversationId, String userMessage) {
         LocalDateTime now = LocalDateTime.now(clock);
+        String clientProfile = clients.findByConversationId(conversationId)
+                .map(client -> "Имя: " + client.name() + "\nТелефон: " + client.phone())
+                .orElse("Клиент пока отсутствует в справочнике.");
         return chatClient.prompt()
                 .system(s -> s.text(systemPrompt)
                         .param("now", now.format(NOW_FORMAT))
-                        .param("weekday", now.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ru"))))
+                        .param("weekday", now.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("ru")))
+                        .param("clientProfile", clientProfile))
                 .user(userMessage)
+                .toolContext(Map.of(ChatMemory.CONVERSATION_ID, conversationId))
                 .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
                 .call()
                 .content();

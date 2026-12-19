@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Настройки студии ART FLY.
  *
- * @param dataDir       локальный каталог masters.csv и records.csv (artfly.storage=local);
+ * @param dataDir       локальный каталог masters.csv, records.csv и clients.csv (artfly.storage=local);
  *                      при хранении в Google Drive файлы отсюда переносятся в Drive, если их там ещё нет
  * @param zone          часовой пояс студии
  * @param telegramToken токен Telegram-бота (пустой — бот не запускается)
